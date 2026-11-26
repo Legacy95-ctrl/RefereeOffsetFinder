@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Native build outputs
+*.obj
+*.exe
+*.dll
+*.pdb
+*.exp
+*.lib
+/out/
+
+# Backups and logs
+*.bak-*
+*.log
+
+# Dumps and game binaries
+*.dmp
+*.mdmp
+Referee.dll
+RecRoom.exe
+Recroom_Release.exe
