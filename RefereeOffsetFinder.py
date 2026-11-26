@@ -346,8 +346,6 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dump", nargs="?", help="Scylla dump of Referee.dll (raw or PE)")
     ap.add_argument("--base", help="image base (informational; RVAs are computed automatically)")
-    ap.add_argument("--game-dir",
-                    help="Rec Room install folder (RecRoom.exe / Recroom_Release.exe detected for the builder command)")
     ap.add_argument("--mode", choices=sorted(MODES),
                     help="Referee build to scan for (omit to pick interactively)")
     ap.add_argument("--verbose", action="store_true")
@@ -430,14 +428,7 @@ def main():
         off_txt = f"{dump_off:#010x}" if dump_off is not None else "n/a"
         print(f"  {role}: RVA {rva:#010x}  VA {va:#x}  dump file offset {off_txt}")
 
-    cmd, note = build_command(rvas, pathlib.Path(__file__).resolve().parent,
-                              path, args.game_dir)
-    print("\n" + "=" * 70)
-    print("READY-TO-PASTE BUILD COMMAND:")
-    print("=" * 70)
-    print(cmd + note)
-    print("\nAdd --no-launch at the end to only stage files without starting the game.")
-    print("Reminder: injector starts BEFORE the detected game executable (handled by the launcher).")
+    print("\nOnly the RVAs above are emitted; no bypass command is generated.")
     return 0
 
 

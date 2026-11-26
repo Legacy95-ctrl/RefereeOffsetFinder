@@ -24,7 +24,7 @@ if not exist "%DUMP%" (
     exit /b 1
 )
 
-rem -- collect any extra args (e.g. --game-dir "C:\Games\Rec Room") --
+rem -- collect any extra args (e.g. --mode 2025 --verbose) --
 set "EXTRA="
 if not "%~1"=="" shift
 :collect
