@@ -8,17 +8,14 @@ dump file offset is printed beside each hit for inspection only.
 
 Usage:
     python referee_offset_finder.py <dump> [--base 0x180000000]
-                                  [--game-dir PATH] [--mode 2026|2025] [--verbose]
+                                  [--mode 2026|2025] [--verbose]
 
 If --mode is omitted the tool asks you to pick 2026 or 2025 at startup.
 Each mode uses its own derivation profile (the 2026 build has extra strict-
 prologue lookalikes that a signature-only scan would pick by mistake).
 
-It also prints a ready-to-paste RefereeBypassBuilder.exe command using the
-3 RVAs it found. The builder is auto-detected next to this script in
-RefereeBypass\out\; the game folder is taken from --game-dir, or auto-detected
-by walking up from the dump looking for RecRoom.exe or Recroom_Release.exe
-(2025 clients that ship only the latter).
+The tool only reports the three module RVAs. It does not generate, stage, or
+launch any bypass command.
 
 How it works:
   2025: tiered CODE/IDA signatures (strict -> rebase-proof -> structural).
@@ -87,12 +84,6 @@ MODES = {
         "check1_pad_bonus": 0,
     },
 }
-
-# Game executables recognized by the auto-detector. RecRoom.exe is preferred
-# when both are present; Recroom_Release.exe covers 2025 installs that ship
-# only that binary.
-GAME_EXECUTABLES = ("RecRoom.exe", "Recroom_Release.exe")
-
 
 def select_mode(arg):
     """Return 2026/2025 from CLI arg, else interactive menu (default 2026)."""
@@ -348,71 +339,6 @@ def score(data, offs, sections, mode="2026"):
                 a[1] += 4
                 break
     return [tuple(x) for x in out]
-
-
-def detect_builder(script_dir):
-    """Locate RefereeBypassBuilder.exe relative to this script."""
-    candidates = [
-        script_dir / "RefereeBypass" / "out" / "RefereeBypassBuilder.exe",
-        script_dir / "out" / "RefereeBypassBuilder.exe",
-        script_dir / "RefereeBypassBuilder.exe",
-    ]
-    for c in candidates:
-        if c.is_file():
-            return c
-    return None
-
-
-def detect_game_executable(directory):
-    """Return the first supported game executable present in *directory*."""
-    d = pathlib.Path(directory)
-    for name in GAME_EXECUTABLES:
-        if (d / name).is_file():
-            return name
-    return None
-
-
-def detect_game_dir(dump_path):
-    """Walk up from the dump looking for a supported game installation.
-
-    Returns (folder, executable_name). RecRoom.exe is preferred when both
-    binaries exist; Recroom_Release.exe is the fallback for 2025 installs.
-    """
-    d = pathlib.Path(dump_path).resolve().parent
-    for _ in range(6):
-        exe = detect_game_executable(d)
-        if exe:
-            return d, exe
-        parent = d.parent
-        if parent == d:
-            break
-        d = parent
-    return None, None
-
-
-def build_command(rvas, script_dir, dump_path, game_dir_arg):
-    """Return the ready-to-paste builder command line."""
-    builder = detect_builder(script_dir)
-    btxt = f'"{builder}"' if builder else "RefereeBypassBuilder.exe"
-
-    game_dir = None
-    exe_name = None
-    if game_dir_arg:
-        game_dir = pathlib.Path(game_dir_arg)
-        exe_name = detect_game_executable(game_dir)
-    else:
-        game_dir, exe_name = detect_game_dir(dump_path)
-    gtxt = f'"{game_dir}"' if game_dir else '"<gameDir>"'
-    exe_detected = exe_name is not None
-    if not exe_detected:
-        # Preserve the builder's historical default when detection misses.
-        exe_name = "RecRoom.exe"
-
-    rva_list = ",".join(hex(r) for r in rvas)
-    cmd = f'{btxt} {gtxt} "{rva_list}" B001C3 4C894C24 {exe_name}'
-    note = "" if (builder and game_dir and exe_detected) else \
-        "  <-- replace <gameDir> / builder path / executable if auto-detect missed them"
-    return cmd, note
 
 
 def main():
